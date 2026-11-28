@@ -64,7 +64,7 @@ struct BoardView: View {
                 .padding(2.25 * Self.cellSize)
             }
         }
-        .disabled(game.isPresenting)
+        .disabled(game.isAnimating)
         .scaleEffect(0.9)
     }
 }

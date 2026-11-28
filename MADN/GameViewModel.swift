@@ -25,33 +25,33 @@ final class GameViewModel {
         target(from: field) != nil
     }
 
-    // Presented state
+    // Display state
 
-    private let presenter: Presenter
+    private let animator: Animator
 
-    private var presented: PresentedState { presenter.state }
+    private var displayed: DisplayState { animator.state }
 
-    var isPresenting: Bool { presenter.isPresenting }
+    var isAnimating: Bool { animator.isAnimating }
 
-    var dieRotation: Double { presenter.dieRotation }
+    var dieRotation: Double { displayed.dieRotation }
 
-    var player: Game.Player { presented.player }
+    var player: Game.Player { displayed.player }
 
-    var die: Int? { presented.die }
+    var die: Int? { displayed.die }
 
-    var isPaused: Bool { presented.isPaused }
+    var isPaused: Bool { displayed.isPaused }
 
-    var isOver: Bool { presented.isOver }
+    var isOver: Bool { displayed.isOver }
 
     func hasPiece(at field: Game.Field) -> Bool {
-        presented.piece(at: field) != nil
+        displayed.piece(at: field) != nil
     }
 
     // Initialization
 
     init(game model: Game = try! Game()) {
         self.model = model
-        presenter = Presenter(game: model)
+        animator = Animator(game: model)
     }
 
     convenience init(players: Set<Game.Player>, player: Game.Player? = nil) {
@@ -60,33 +60,12 @@ final class GameViewModel {
 
     // Game actions
 
-    func roll(_ die: Game.DieValue = .random()) {
-        let before = model
-
-        do {
-            try model.execute(.player(.roll(die)))
-
-            let hasMoves = model.actions.contains { action in
-                if case .move = action { true } else { false }
-            }
-
-            presenter.present(roll: die, canMove: hasMoves, from: before, to: model)
-        } catch {
-            print(error)
-        }
+    func roll() {
+        execute(.player(.roll(.random())))
     }
 
     func move(from field: Game.Field) {
-        let move = (from: field, to: target(from: field)!)
-
-        let before = model
-
-        do {
-            try model.execute(.player(.move(from: move.from, to: move.to)))
-            presenter.present(move: move, from: before, to: model)
-        } catch {
-            print(error)
-        }
+        execute(.player(.move(from: field, to: target(from: field)!)))
     }
 
     private func target(from field: Game.Field) -> Game.Field? {
@@ -100,17 +79,30 @@ final class GameViewModel {
     // Game commands
 
     func start() {
-        try! model.execute(.game(.start))
-        presenter.present(game: model)
+        execute(.game(.start))
     }
 
     func resume() {
-        try! model.execute(.game(.resume))
-        presenter.present(game: model)
+        execute(.game(.resume))
     }
 
     func end() {
-        try! model.execute(.game(.end))
+        execute(.game(.end))
+    }
+
+    private func execute(_ command: Game.Command) {
+        do {
+            let before = DisplayState(game: model)
+            let changes = try model.execute(command)
+            let after = animator.display(changes, from: before)
+
+            // print("> \(command)")
+            // print(changes.reduce("") { (result, change) in result + "\t< \(change)\n"} )
+
+            assert(after == DisplayState(game: model), "changes incomplete")
+        } catch {
+            print(error)
+        }
     }
 
     // Board topology
@@ -128,7 +120,7 @@ final class GameViewModel {
     }
 
     var connectedCells: [(row: Int, column: Int)] {
-        presented.player.path.compactMap { BoardLayout.cell(of: $0) }
+        displayed.player.path.compactMap { BoardLayout.cell(of: $0) }
     }
 
     // Player colors
@@ -146,7 +138,7 @@ final class GameViewModel {
     }
 
     func pieceColor(at field: Game.Field) -> Color? {
-        guard let player = presented.piece(at: field) else { return nil }
+        guard let player = displayed.piece(at: field) else { return nil }
 
         return color(for: player)
     }

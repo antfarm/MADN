@@ -49,7 +49,7 @@ struct Changes {
         var state = try State(pieces: [.one: ["05"], .two: ["15"]], player: .one, die: .three)
         let changes = try Rules.execute(.player(.move(from: "05", to: "08")), on: &state)
 
-        #expect(changes == [.moved(from: "05", to: "08"), .turnPassed(to: .two)])
+        #expect(changes == [.moved(from: "05", to: "08", capturedTo: nil), .turnPassed(to: .two)])
     }
 
     @Test("a move after a 6 reports the move and keeps the turn")
@@ -57,23 +57,23 @@ struct Changes {
         var state = try State(pieces: [.one: ["05"], .two: ["15"]], player: .one, die: .six)
         let changes = try Rules.execute(.player(.move(from: "05", to: "11")), on: &state)
 
-        #expect(changes == [.moved(from: "05", to: "11")])
+        #expect(changes == [.moved(from: "05", to: "11", capturedTo: nil)])
     }
 
-    @Test("a capturing move reports the capture before the move")
+    @Test("a capturing move reports where the captured piece went")
     func capture() throws {
         var state = try State(pieces: [.one: ["05"], .two: ["08"]], player: .one, die: .three)
         let changes = try Rules.execute(.player(.move(from: "05", to: "08")), on: &state)
 
-        #expect(changes == [.captured(at: "08", to: "1A"), .moved(from: "05", to: "08"), .turnPassed(to: .two)])
+        #expect(changes == [.moved(from: "05", to: "08", capturedTo: "1A"), .turnPassed(to: .two)])
     }
 
-    @Test("a finishing move reports the finish and pauses the game")
+    @Test("a finishing move reports the finish, passes the turn and pauses the game")
     func finish() throws {
         var state = try State(pieces: [.one: ["0b", "0c", "0d", "34"], .two: ["15"], .three: ["25"]], player: .one, die: .six)
         let changes = try Rules.execute(.player(.move(from: "34", to: "0a")), on: &state)
 
-        #expect(changes == [.moved(from: "34", to: "0a"), .finished(.one), .paused])
+        #expect(changes == [.moved(from: "34", to: "0a", capturedTo: nil), .finished(.one), .turnPassed(to: .two), .paused])
     }
 
     @Test("the last finishing move reports the finish and ends the game")
@@ -81,17 +81,17 @@ struct Changes {
         var state = try State(pieces: [.one: ["0b", "0c", "0d", "39"]], player: .one, die: .one)
         let changes = try Rules.execute(.player(.move(from: "39", to: "0a")), on: &state)
 
-        #expect(changes == [.moved(from: "39", to: "0a"), .finished(.one), .over])
+        #expect(changes == [.moved(from: "39", to: "0a", capturedTo: nil), .finished(.one), .over])
     }
 
-    @Test("resuming passes the turn")
+    @Test("resuming reports that the game resumed")
     func resume() throws {
         var state = try State(pieces: [.one: ["0b", "0c", "0d", "34"], .two: ["15"], .three: ["25"]], player: .one)
             .rolled(.six)
             .moved("34")
         let changes = try Rules.execute(.game(.resume), on: &state)
 
-        #expect(changes == [.turnPassed(to: .two)])
+        #expect(changes == [.resumed])
     }
 
     @Test("ending the game reports that it is over")

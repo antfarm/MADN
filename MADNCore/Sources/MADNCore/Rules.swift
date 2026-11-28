@@ -21,11 +21,11 @@ extension Game {
     public enum Change: Equatable {
         case rolled(DieValue)
         case couldNotMove
-        case moved(from: Field, to: Field)
-        case captured(at: Field, to: Field)
+        case moved(from: Field, to: Field, capturedTo: Field?)
         case finished(Player)
         case turnPassed(to: Player)
         case paused
+        case resumed
         case over
     }
 
@@ -104,10 +104,8 @@ extension Game {
 
 
             case (.paused, .game(.resume)):
-                advanceTurn(in: &state)
-
                 result = (phase: .rolling(triesLeft: triesForTurn(in: state)),
-                          changes: [.turnPassed(to: state.player)])
+                          changes: [.resumed])
 
             case (_, .game(.resume)):
                 throw GameError.notPaused
@@ -140,12 +138,7 @@ extension Game {
                 let outField = capture(at: to, in: &state)
                 try! state.board.move(from: from, to: to)
 
-                let changes: [Change] = if let outField {
-                    [.captured(at: to, to: outField), .moved(from: from, to: to)]
-                }
-                else {
-                    [.moved(from: from, to: to)]
-                }
+                let changes: [Change] = [.moved(from: from, to: to, capturedTo: outField)]
 
                 if hasPlayerFinished(in: state) {
                     state.finishedPlayers.append(state.player)
@@ -157,8 +150,11 @@ extension Game {
                               changes: changes + [.finished(state.player), .over])
 
                 case _ where hasPlayerFinished(in: state):
+                    let finishedPlayer = state.player
+                    advanceTurn(in: &state)
+
                     result = (phase: .paused,
-                              changes: changes + [.finished(state.player), .paused])
+                              changes: changes + [.finished(finishedPlayer), .turnPassed(to: state.player), .paused])
 
                 case .six:
                     result = (phase: .rolling(triesLeft: triesForTurn(in: state)),
