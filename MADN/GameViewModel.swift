@@ -15,6 +15,8 @@ final class GameViewModel {
 
     var players: Set<Game.Player> { model.players }
 
+    var isStarted: Bool { model.isStarted }
+
     var canRoll: Bool {
         model.actions.contains { action in
             if case .roll = action { true } else { false }

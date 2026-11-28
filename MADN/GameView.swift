@@ -3,61 +3,70 @@ import MADNCore
 
 struct GameView: View {
 
-    private enum Step {
-        case selectPlayers
-        case selectStartingPlayer
-        case playing
+    private enum Dialog {
+        case players
+        case startingPlayer
+        case paused
+        case over
+        case quit
     }
 
     @State private var game: GameViewModel
 
-    @State private var step: Step
+    @State private var hasSelectedPlayers = false
 
     @State private var isQuitting = false
 
     init(game: Game? = nil) {
         self.game = GameViewModel(game: game ?? (try! Game()))
-        step = game == nil ? .selectPlayers : .playing
+    }
+
+    private var dialog: Dialog? {
+        if !game.isStarted { hasSelectedPlayers ? .startingPlayer : .players }
+        else if game.isPaused { .paused }
+        else if game.isOver { .over }
+        else if isQuitting { .quit }
+        else { nil }
     }
 
     var body: some View {
-        BoardView(game: game, hidesDie: step == .selectPlayers)
-            .disabled(step != .playing)
+        BoardView(game: game, hidesDie: dialog == .players)
+            .disabled(dialog != nil)
             .overlay {
-                switch step {
-                case .selectPlayers:
-                    PlayerDialog(title: "Wer spielt mit?", buttonTitle: "Weiter",
-                                 players: Game.Player.allCases, color: game.color(for:),
-                                 minCount: 2, maxCount: nil, selected: game.players,
-                                 onSelect: { players in
-                                     game = GameViewModel(players: players)
-                                 }) {
-                        step = .selectStartingPlayer
+                switch dialog {
+                case .players:
+                    PlayerDialogView(title: "Wer spielt mit?", buttonTitle: "Weiter",
+                                     players: Game.Player.allCases, color: game.color(for:),
+                                     minCount: 2, maxCount: nil, selected: game.players,
+                                     onSelect: { players in
+                                         game = GameViewModel(players: players)
+                                     }) {
+                        hasSelectedPlayers = true
                     }
-                case .selectStartingPlayer:
-                    PlayerDialog(title: "Wer fängt an?", buttonTitle: "Los",
-                                 players: Game.Player.allCases.filter(game.players.contains), color: game.color(for:),
-                                 minCount: 1, maxCount: 1, selected: [game.player],
-                                 onSelect: { game = GameViewModel(players: game.players, player: $0.first!) }) {
+                case .startingPlayer:
+                    PlayerDialogView(title: "Wer fängt an?", buttonTitle: "Los",
+                                     players: Game.Player.allCases.filter(game.players.contains), color: game.color(for:),
+                                     minCount: 1, maxCount: 1, selected: [game.player],
+                                     onSelect: { game = GameViewModel(players: game.players, player: $0.first!) }) {
                         game.start()
-                        step = .playing
                     }
-                case .playing:
-                    if game.isPaused || game.isOver {
-                        Dialog(title: "Neues Spiel?",
-                               ok: ("Neues Spiel", {
-                                   game.end()
-                                   game = GameViewModel()
-                                   step = .selectPlayers
-                               }),
-                               cancel: game.isPaused
-                                   ? ("Weiterspielen", { game.resume() })
-                                   : nil) {}
-                    }
+                case .paused:
+                    DialogView(title: "Neues Spiel?",
+                               ok: ("Neues Spiel", newGame),
+                               cancel: ("Weiterspielen", { game.resume() })) {}
+                case .over:
+                    DialogView(title: "Neues Spiel?",
+                               ok: ("Neues Spiel", newGame)) {}
+                case .quit:
+                    DialogView(title: "Neues Spiel?",
+                               ok: ("Neues Spiel", newGame),
+                               cancel: ("Weiterspielen", { isQuitting = false })) {}
+                case nil:
+                    EmptyView()
                 }
             }
             .overlay(alignment: .topTrailing) {
-                if step == .playing && !(game.isPaused || game.isOver) {
+                if dialog == nil {
                     Button { isQuitting = true } label: {
                         Image(systemName: "xmark")
                             .font(.largeTitle)
@@ -66,22 +75,17 @@ struct GameView: View {
                     .padding(32)
                 }
             }
-            .overlay {
-                if isQuitting {
-                    Dialog(title: "Neues Spiel?",
-                           ok: ("Neues Spiel", {
-                               isQuitting = false
-                               game.end()
-                               game = GameViewModel()
-                               step = .selectPlayers
-                           }),
-                           cancel: ("Weiterspielen", { isQuitting = false })) {}
-                }
-            }
+    }
+
+    private func newGame() {
+        game.end()
+        game = GameViewModel()
+        hasSelectedPlayers = false
+        isQuitting = false
     }
 }
 
-struct Dialog<Content: View>: View {
+struct DialogView<Content: View>: View {
     let title: String
     let ok: (title: String, action: () -> Void)
     var cancel: (title: String, action: () -> Void)? = nil
@@ -111,7 +115,7 @@ struct Dialog<Content: View>: View {
     }
 }
 
-struct PlayerDialog: View {
+struct PlayerDialogView: View {
     let title: String
     let buttonTitle: String
     let players: [Game.Player]
@@ -124,7 +128,7 @@ struct PlayerDialog: View {
     let onOK: () -> Void
 
     var body: some View {
-        Dialog(title: title, ok: (buttonTitle, onOK)) {
+        DialogView(title: title, ok: (buttonTitle, onOK)) {
             HStack {
                 ForEach(players, id: \.self) { player in
                     PlayerButton(color: color(player), isSelected: selected.contains(player), onTap: { onSelect(selection(tapping: player)) })
