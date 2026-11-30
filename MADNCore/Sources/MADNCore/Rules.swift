@@ -19,6 +19,7 @@ extension Game {
     }
 
     public enum Change: Equatable {
+        case started(with: Player)
         case rolled(DieValue)
         case couldNotMove
         case moved(from: Field, to: Field, capturedTo: Field?)
@@ -97,7 +98,7 @@ extension Game {
 
             case (.notStarted, .game(.start)):
                 result = (phase: .rolling(triesLeft: triesForTurn(in: state)),
-                          changes: [])
+                          changes: [.started(with: state.player)])
 
             case (_, .game(.start)):
                 throw GameError.alreadyStarted

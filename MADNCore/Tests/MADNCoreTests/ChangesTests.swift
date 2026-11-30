@@ -4,12 +4,12 @@ import Testing
 @Suite("The changes")
 struct Changes {
 
-    @Test("starting the game changes nothing visible")
+    @Test("starting the game reports the starting player")
     func start() throws {
-        var state = try State(players: [.one, .two], player: .one)
+        var state = try State(players: [.one, .two], player: .two)
         let changes = try Rules.execute(.game(.start), on: &state)
 
-        #expect(changes.isEmpty)
+        #expect(changes == [.started(with: .two)])
     }
 
     @Test("a roll that allows a move reports the die")

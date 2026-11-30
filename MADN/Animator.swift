@@ -127,7 +127,7 @@ extension GameViewModel {
             case .over:
                 [(state: state.withPaused(false).withOver(true).withDie(nil), duration: 0.0)]
 
-            case .finished:
+            case .started, .finished:
                 []
             }
         }
