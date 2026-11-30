@@ -94,12 +94,23 @@ final class GameViewModel {
 
     private func execute(_ command: Game.Command) {
         do {
+            #if DEBUG
+            if case .player = command {
+                print("ACTIONS")
+                print(model.actions.reduce("") { (result, action) in result + "\t\(action)\n"}, terminator: "" )
+            }
+            print("EXECUTE")
+            print("\t\(command)")
+            #endif
+
             let before = DisplayState(game: model)
             let changes = try model.execute(command)
             let after = animator.display(changes, from: before)
 
-            // print("> \(command)")
-            // print(changes.reduce("") { (result, change) in result + "\t< \(change)\n"} )
+            #if DEBUG
+            print("CHANGES")
+            print(changes.reduce("") { (result, change) in result + "\t\(change)\n"} )
+            #endif
 
             assert(after == DisplayState(game: model), "changes incomplete")
         } catch {
