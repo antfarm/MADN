@@ -1,13 +1,16 @@
 import Foundation
 import MADNCore
 
-extension Game {
+struct Session: Codable {
 
-    private static let key = "game"
+    let game: Game
+    let computerPlayers: Set<Game.Player>
 
-    static var saved: Game? {
+    private static let key = "session"
+
+    static var saved: Session? {
         guard let data = UserDefaults.standard.data(forKey: key) else { return nil }
-        return try? JSONDecoder().decode(Game.self, from: data)
+        return try? JSONDecoder().decode(Session.self, from: data)
     }
 
     func save() {

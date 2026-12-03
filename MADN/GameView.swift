@@ -5,6 +5,7 @@ struct GameView: View {
 
     private enum Dialog {
         case players
+        case computerPlayers
         case startingPlayer
         case paused
         case over
@@ -15,14 +16,18 @@ struct GameView: View {
 
     @State private var hasSelectedPlayers = false
 
+    @State private var hasSelectedComputerPlayers = false
+
     @State private var isQuitting = false
 
-    init(game: Game? = nil) {
-        self.game = GameViewModel(game: game ?? (try! Game()))
+    init(game: Game = try! Game(), computerPlayers: Set<Game.Player> = []) {
+        self.game = GameViewModel(game: game, computerPlayers: computerPlayers)
     }
 
     private var dialog: Dialog? {
-        if !game.isStarted { hasSelectedPlayers ? .startingPlayer : .players }
+        if !game.isStarted && !hasSelectedPlayers { .players }
+        else if !game.isStarted && !hasSelectedComputerPlayers { .computerPlayers }
+        else if !game.isStarted { .startingPlayer }
         else if game.isPaused { .paused }
         else if game.isOver { .over }
         else if isQuitting { .quit }
@@ -43,11 +48,25 @@ struct GameView: View {
                                      }) {
                         hasSelectedPlayers = true
                     }
+                case .computerPlayers:
+                    PlayerDialogView(title: "Welche Farben spielt der Computer?", buttonTitle: "Weiter",
+                                     players: Game.Player.allCases.filter(game.players.contains), color: game.color(for:),
+                                     minCount: 0, maxCount: nil, selected: game.computerPlayers,
+                                     onSelect: { players in
+                                         game = GameViewModel(players: game.players,
+                                                              computerPlayers: players)
+                                     }) {
+                        hasSelectedComputerPlayers = true
+                    }
                 case .startingPlayer:
                     PlayerDialogView(title: "Wer fängt an?", buttonTitle: "Los",
                                      players: Game.Player.allCases.filter(game.players.contains), color: game.color(for:),
                                      minCount: 1, maxCount: 1, selected: [game.player],
-                                     onSelect: { game = GameViewModel(players: game.players, player: $0.first!) }) {
+                                     onSelect: { players in
+                                         game = GameViewModel(players: game.players,
+                                                              player: players.first!,
+                                                              computerPlayers: game.computerPlayers)
+                                     }) {
                         game.start()
                     }
                 case .paused:
@@ -60,14 +79,20 @@ struct GameView: View {
                 case .quit:
                     DialogView(title: "Neues Spiel?",
                                ok: ("Neues Spiel", newGame),
-                               cancel: ("Weiterspielen", { isQuitting = false })) {}
+                               cancel: ("Weiterspielen", {
+                                   isQuitting = false
+                                   game.pausesComputerPlayers = false
+                               })) {}
                 case nil:
                     EmptyView()
                 }
             }
             .overlay(alignment: .topTrailing) {
                 if dialog == nil {
-                    Button { isQuitting = true } label: {
+                    Button {
+                        isQuitting = true
+                        game.pausesComputerPlayers = true
+                    } label: {
                         Image(systemName: "xmark")
                             .font(.largeTitle)
                     }
@@ -81,6 +106,7 @@ struct GameView: View {
         game.end()
         game = GameViewModel()
         hasSelectedPlayers = false
+        hasSelectedComputerPlayers = false
         isQuitting = false
     }
 }

@@ -101,6 +101,10 @@ extension GameViewModel {
             return frames.last!.state
         }
 
+        func waitForAnimation() async {
+            await animation?.value
+        }
+
         private static func frames(applying change: Game.Change, to state: DisplayState) -> [DisplayFrame] {
             switch change {
             case .rolled(let die):

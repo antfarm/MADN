@@ -5,8 +5,15 @@ import MADNCore
 
     var body: some Scene {
         WindowGroup {
-            GameView(game: Game.saved)
-                .statusBarHidden()
+            let view = if let session = Session.saved {
+                GameView(game: session.game,
+                         computerPlayers: session.computerPlayers)
+            }
+            else {
+                GameView()
+            }
+
+            view.statusBarHidden()
         }
     }
 }

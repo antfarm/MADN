@@ -8,14 +8,47 @@ final class GameViewModel {
 
     private var model: Game {
         didSet {
-            if model.isOver { Game.deleteSaved() }
-            else { model.save() }
+            if model.isOver {
+                Session.deleteSaved()
+            }
+            else {
+                Session(game: model, computerPlayers: computerPlayers).save()
+            }
         }
     }
 
     var players: Set<Game.Player> { model.players }
 
     var isStarted: Bool { model.isStarted }
+
+    // Computer players
+
+    let computerPlayers: Set<Game.Player>
+
+    var pausesComputerPlayers = false {
+        didSet {
+            if !pausesComputerPlayers && computerPlayers.contains(model.player) {
+                playComputerPlayer()
+            }
+        }
+    }
+
+    private var computerPlayerAction: Task<Void, Never>?
+
+    private func playComputerPlayer() {
+        computerPlayerAction = Task {
+            await animator.waitForAnimation()
+
+            guard !Task.isCancelled else { return }
+            guard !pausesComputerPlayers else { return }
+
+            if let action = model.actions.randomElement() {
+                execute(.player(action))
+            }
+        }
+    }
+
+    // Action related queries
 
     var canRoll: Bool {
         model.actions.contains { action in
@@ -51,16 +84,25 @@ final class GameViewModel {
 
     // Initialization
 
-    init(game model: Game = try! Game()) {
+    init(game model: Game = try! Game(), computerPlayers: Set<Game.Player> = []) {
         self.model = model
         animator = Animator(game: model)
+
+        self.computerPlayers = computerPlayers
+
+        if computerPlayers.contains(model.player) {
+            playComputerPlayer()
+        }
     }
 
-    convenience init(players: Set<Game.Player>, player: Game.Player? = nil) {
-        self.init(game: try! Game(players: players, player: player))
+    convenience init(players: Set<Game.Player>,
+                     player: Game.Player? = nil,
+                     computerPlayers: Set<Game.Player> = []) {
+        self.init(game: try! Game(players: players, player: player),
+                  computerPlayers: computerPlayers)
     }
 
-    // Game actions
+    // Player commands
 
     func roll() {
         execute(.player(.roll(.random())))
@@ -90,30 +132,24 @@ final class GameViewModel {
 
     func end() {
         execute(.game(.end))
+        computerPlayerAction?.cancel()
     }
+
+    // Command execution
 
     private func execute(_ command: Game.Command) {
         do {
-            #if DEBUG
-            if case .player = command {
-                print("ACTIONS")
-                print(model.actions.reduce("") { (result, action) in result + "\t\(action)\n"}, terminator: "" )
-            }
-            print("EXECUTE")
-            print("\t\(command)")
-            #endif
-
             let before = DisplayState(game: model)
             let changes = try model.execute(command)
             let after = animator.display(changes, from: before)
 
-            #if DEBUG
-            print("CHANGES")
-            print(changes.reduce("") { (result, change) in result + "\t\(change)\n"} )
-            #endif
-
             assert(after == DisplayState(game: model), "changes incomplete")
-        } catch {
+
+            if computerPlayers.contains(model.player) {
+                playComputerPlayer()
+            }
+        }
+        catch {
             print(error)
         }
     }
