@@ -42,7 +42,10 @@ final class GameViewModel {
             guard !Task.isCancelled else { return }
             guard !pausesComputerPlayers else { return }
 
-            if let action = model.actions.randomElement() {
+            if canRoll {
+                roll()
+            }
+            else if let action = ComputerPlayer(game: model).chooseAction() {
                 execute(.player(action))
             }
         }
