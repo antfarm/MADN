@@ -24,6 +24,7 @@ struct ComputerPlayer {
             (action: action, position: position(after: action))
         }
 
+        // Dummy behavior: Choose random action
         let action = candidates.randomElement()?.action
 
         return action
