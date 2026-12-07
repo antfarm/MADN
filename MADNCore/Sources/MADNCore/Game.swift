@@ -6,7 +6,7 @@ public struct Game: Codable {
         players: Set<Player> = Set(Player.allCases),
         player: Player? = nil
     ) throws {
-        state = try State(players: players, player: player)
+        state = try Rules.makeState(players: players, player: player)
     }
 
     public init( // for tests and previews
@@ -14,7 +14,7 @@ public struct Game: Codable {
         player: Player? = nil,
         die: DieValue? = nil
     ) throws {
-        state = try State(pieces: pieces, player: player, die: die)
+        state = try Rules.makeState(pieces: pieces, player: player, die: die)
     }
 
     public var player: Player { state.player }

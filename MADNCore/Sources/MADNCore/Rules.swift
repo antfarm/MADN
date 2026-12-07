@@ -40,6 +40,56 @@ extension Game {
             return Dictionary(uniqueKeysWithValues: players.map { ($0, Set($0.outFields)) })
         }
 
+        static func makeState(players: Set<Player>, player: Player? = nil) throws -> State {
+            let board = try Board(pieces: initialPieces(for: players))
+
+            return State(board: board,
+                         player: try startingPlayer(player, on: board),
+                         phase: .notStarted)
+        }
+
+        // for tests and previews
+        static func makeState(pieces: PiecePositions, player: Player? = nil, die: DieValue? = nil) throws -> State {
+            let board = try Board(pieces: pieces)
+
+            let phase: Phase = if let die {
+                .moving(die)
+            }
+            else {
+                .rolling(triesLeft: 3)
+            }
+
+            var state = State(board: board,
+                              player: try startingPlayer(player, on: board),
+                              phase: phase)
+
+            state.finishedPlayers = Player.allCases.filter { player in
+                state.players.contains(player) && hasPlayerFinished(player, in: state)
+            }
+
+            if isGameOver(in: state) {
+                state.phase = .over
+            }
+            else if hasPlayerFinished(in: state) {
+                state.phase = .paused
+            }
+            else if die == nil {
+                state.phase = .rolling(triesLeft: triesForTurn(in: state))
+            }
+
+            return state
+        }
+
+        private static func startingPlayer(_ player: Player?, on board: Board) throws -> Player {
+            guard let player = player ?? Player.allCases.first(where: board.players.contains),
+                  board.players.contains(player)
+            else {
+                throw GameError.startingPlayerNotInGame
+            }
+
+            return player
+        }
+
         static func activePlayers(in state: State) -> Set<Player> {
             state.players.subtracting(finishedPlayers(in: state))
         }
