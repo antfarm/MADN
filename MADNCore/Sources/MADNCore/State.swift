@@ -23,14 +23,13 @@ extension Game {
         var isPaused: Bool {
             if case .paused = phase { true } else { false }
         }
-
     }
 
     public enum Player: Int, CaseIterable, Sendable, Codable {
         case one, two, three, four
 
         var next: Player {
-            Player.allCases[(rawValue + 1) % Player.allCases.count]
+            Rules.nextPlayer(after: self)
         }
     }
 

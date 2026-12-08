@@ -243,6 +243,10 @@ extension Game {
                 .first(where: activePlayers(in: state).contains)!
         }
 
+        static func nextPlayer(after player: Player) -> Player {
+            Player.allCases[(player.rawValue + 1) % Player.allCases.count]
+        }
+
         private static func possibleMoves(with die: DieValue, in state: State) -> [Move] {
             let pieces = state.board.pieces(for: state.player)
 
