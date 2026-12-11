@@ -133,48 +133,6 @@ extension Game {
     }
 }
 
-extension Game.Player {
-
-    var homeFields: [Game.Field] {
-        Game.Home.Field.allCases.map { .home(self, $0) }
-    }
-
-    var outFields: [Game.Field] {
-        Game.Out.Field.allCases.map { .out(self, $0) }
-    }
-
-    func stepsTravelled(to field: Game.Field) throws -> Int {
-        guard let steps = path.firstIndex(of: field) else {
-            throw GameError.fieldNotOnPath
-        }
-
-        return steps
-    }
-
-    func field(stepsTravelled steps: Int) -> Game.Field? {
-        path.indices.contains(steps) ? path[steps] : nil
-    }
-
-    var startField: Game.Field {
-        field(stepsTravelled: 0)! // every path has a step 0
-    }
-
-    public var path: [Game.Field] { Self.paths[self]! }
-
-    private static let paths: [Game.Player: [Game.Field]] = Dictionary(uniqueKeysWithValues:
-        Game.Player.allCases.map { player in
-            (player, player.track + player.homeFields)
-        }
-    )
-
-    private var track: [Game.Field] { // the circle, from own start field
-        let fields = Game.Field.trackFields
-        let start = rawValue * Game.Track.sectorLength
-
-        return Array(fields[start...] + fields[..<start])
-    }
-}
-
 /**
     1A 1B       18 19 20       2B 2A
     1C 1D       17 2a 21       2D 2C
@@ -222,5 +180,47 @@ extension Game.Field: LosslessStringConvertible {
         case .out(let player, let field):
             "\(player.rawValue)\(field.rawValue)"
         }
+    }
+}
+
+extension Game.Player {
+
+    var homeFields: [Game.Field] {
+        Game.Home.Field.allCases.map { .home(self, $0) }
+    }
+
+    var outFields: [Game.Field] {
+        Game.Out.Field.allCases.map { .out(self, $0) }
+    }
+
+    func stepsTravelled(to field: Game.Field) throws -> Int {
+        guard let steps = path.firstIndex(of: field) else {
+            throw GameError.fieldNotOnPath
+        }
+
+        return steps
+    }
+
+    func field(stepsTravelled steps: Int) -> Game.Field? {
+        path.indices.contains(steps) ? path[steps] : nil
+    }
+
+    var startField: Game.Field {
+        field(stepsTravelled: 0)! // every path has a step 0
+    }
+
+    public var path: [Game.Field] { Self.paths[self]! }
+
+    private static let paths: [Game.Player: [Game.Field]] = Dictionary(uniqueKeysWithValues:
+        Game.Player.allCases.map { player in
+            (player, player.track + player.homeFields)
+        }
+    )
+
+    private var track: [Game.Field] { // the circle, from own start field
+        let fields = Game.Field.trackFields
+        let start = rawValue * Game.Track.sectorLength
+
+        return Array(fields[start...] + fields[..<start])
     }
 }
