@@ -20,10 +20,7 @@ enum BoardLayout {
             .map { $0.split(separator: " ") }
             .map { $0.map { Game.Field(String($0)) } }
 
-        let fields = map.joined().compactMap { $0 }
-
-        assert(Set(fields).count == fields.count, "Duplicate fields in board map")
-        assert(Set(fields) == Set(Game.Field.allCases), "Board map does not match the game's fields")
+        validate(map: map)
 
         return map
     }()
@@ -39,5 +36,12 @@ enum BoardLayout {
             if let column = columns.firstIndex(of: field) { return (row, column) }
         }
         return nil
+    }
+
+    private static func validate(map: [[Game.Field?]]) {
+        let fields = map.joined().compactMap { $0 }
+
+        assert(Set(fields).count == fields.count, "Duplicate fields in board map")
+        assert(Set(fields) == Set(Game.Field.allCases), "Board map does not match the game's fields")
     }
 }
