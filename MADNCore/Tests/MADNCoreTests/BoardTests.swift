@@ -95,6 +95,16 @@ struct MovingPiece {
             try board.move(from: "05", to: "08")
         }
     }
+
+    @Test("stays unchanged when moving a piece is rejected")
+    func rejectedMove() throws {
+        var board = try Board(pieces: [.one: ["05"], .two: ["08"]])
+
+        try? board.move(from: "05", to: "08")
+
+        #expect(board.player(at: "05") == .one)
+        #expect(board.player(at: "08") == .two)
+    }
 }
 
 @Suite("The fields")

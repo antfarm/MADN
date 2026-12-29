@@ -47,8 +47,11 @@ extension Game {
                 throw GameError.noPiece(field)
             }
 
-            pieces[field] = nil
-            try add(pieceFor: player, at: target)
+            var board = self
+            board.pieces[field] = nil
+            try board.add(pieceFor: player, at: target)
+
+            self = board
         }
     }
 
