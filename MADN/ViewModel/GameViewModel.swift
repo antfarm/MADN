@@ -36,6 +36,7 @@ final class GameViewModel {
     private var computerPlayerAction: Task<Void, Never>?
 
     private func playComputerPlayer() {
+        computerPlayerAction?.cancel()
         computerPlayerAction = Task {
             await animator.waitForAnimation()
 
