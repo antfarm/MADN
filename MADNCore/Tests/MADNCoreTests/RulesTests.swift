@@ -145,6 +145,14 @@ struct Turn {
 
         #expect(state.player == .two)
     }
+
+    @Test("a game set up with a finished player resumes with the next player")
+    func resumeAfterSetup() throws {
+        let state = try Rules.makeState(pieces: [.one: ["0a", "0b", "0c", "0d"], .two: ["05"]], player: .one)
+            .resumed()
+
+        #expect(state.player == .two)
+    }
 }
 
 @Suite("A piece on an out field")

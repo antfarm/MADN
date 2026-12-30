@@ -71,6 +71,7 @@ extension Game {
                 state.phase = .over
             }
             else if hasPlayerFinished(in: state) {
+                advanceTurn(in: &state)
                 state.phase = .paused
             }
             else if die == nil {
